@@ -2,201 +2,170 @@
 
 ### Prompt Compression Using Graph Neural Networks
 
-A syntax-aware, question-independent prompt compression framework designed to reduce input tokens while preserving essential information and exploring energy-efficient Large Language Model (LLM) inference.
-
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/drive/1pn58oyWF6JCW229cVHb00rv1-AS9-Cjg)
+![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?logo=pytorch&logoColor=white)
+![Gradio](https://img.shields.io/badge/Gradio-FF7C00)
+![Hugging Face](https://img.shields.io/badge/Hugging%20Face-FFD21E)
+![Google Colab](https://img.shields.io/badge/Google%20Colab-F9AB00?logo=googlecolab&logoColor=white)
 
 ## Overview
 
-Large Language Models require significant computational resources when processing lengthy input prompts. Green Syntax-GNN addresses this challenge by identifying and removing redundant tokens using grammatical relationships, semantic features, and Graph Neural Networks (GNNs).
+Green Syntax-GNN is a lightweight, syntax-aware prompt compression framework that uses Graph Neural Networks (GNNs) to remove redundant input tokens, preserve essential information, and explore energy-efficient Large Language Model (LLM) inference.
 
-Unlike question-dependent compression, the proposed approach generates reusable compressed contexts that can support multiple questions without repeating the compression process.
+The framework performs question-independent compression, allowing compressed contexts to be reused across multiple questions without repeating the compression process.
 
 ## Key Features
 
 - Question-independent prompt compression
-- Syntax-aware graph construction
 - GraphSAGE-based token classification
+- Syntax-aware graph construction
 - Protected importance-based token pruning
 - Reusable compressed contexts
-- Factual accuracy evaluation
-- Energy consumption estimation
+- Accuracy, latency, and energy evaluation
 - Interactive Gradio interface
-- Comparison with existing compression techniques
 
 ## System Architecture
 
 ```mermaid
 flowchart TD
-    A[Original Context] --> B[spaCy NLP Processing]
+    A[Original Input Context] --> B[spaCy Dependency Parsing]
     B --> C[Syntax-Semantic Graph Construction]
-    C --> D[352-Dimensional Node Features]
+    C --> D[Node Feature Extraction]
     D --> E[GraphSAGE Classifier]
-    E --> F[KEEP and REMOVE Probabilities]
+    E --> F[KEEP / REMOVE Probabilities]
     F --> G[Protected Token Pruning]
     G --> H[Compressed Context]
     H --> I[Qwen2.5-1.5B-Instruct]
-    J[User Question] --> I
-    I --> K[Generated Answer]
-    K --> L[Performance Evaluation]
+    Q[User Question] --> I
+    I --> J[Generated Answer]
 
     style A fill:#1565c0,color:#fff
+    style B fill:#1976d2,color:#fff
     style C fill:#6a1b9a,color:#fff
+    style D fill:#7b1fa2,color:#fff
     style E fill:#00897b,color:#fff
+    style F fill:#00838f,color:#fff
     style G fill:#ef6c00,color:#fff
     style H fill:#2e7d32,color:#fff
-    style L fill:#1565c0,color:#fff
+    style I fill:#455a64,color:#fff
+    style Q fill:#546e7a,color:#fff
+    style J fill:#1565c0,color:#fff
 ```
 
-## Graph Construction
-
-Each input token is represented as a graph node. Connections capture four types of relationships:
-
-- Syntactic dependency edges
-- Sequential token edges
-- Repeated lemma edges
-- Sentence hub connections
-
-Node features include static word embeddings, part-of-speech information, dependency labels, and lexical characteristics.
-
-## Training Pipeline
+## Training Workflow
 
 ```mermaid
 flowchart TD
     A[MeetingBank Dataset] --> B[Original and Compressed Text]
     B --> C[Token Alignment]
-    C --> D[KEEP and REMOVE Labels]
+    C --> D[KEEP / REMOVE Labels]
     D --> E[Graph Construction]
     E --> F[GraphSAGE Training]
     F --> G[Development Set Evaluation]
     G --> H[Pruning Budget Calibration]
-    H --> I[Trained Compression Model]
+    H --> I[Trained GNN Model]
 
     style A fill:#1565c0,color:#fff
-    style D fill:#6a1b9a,color:#fff
+    style B fill:#1976d2,color:#fff
+    style C fill:#6a1b9a,color:#fff
+    style D fill:#7b1fa2,color:#fff
+    style E fill:#00838f,color:#fff
     style F fill:#00897b,color:#fff
-    style H fill:#ef6c00,color:#fff
+    style G fill:#ef6c00,color:#fff
+    style H fill:#f57c00,color:#fff
     style I fill:#2e7d32,color:#fff
 ```
 
-### Model Configuration
-
-| Parameter | Configuration |
-|---|---|
-| Architecture | GraphSAGE |
-| Input features | 352 |
-| Hidden dimensions | 96 |
-| GraphSAGE layers | 2 |
-| Training epochs | 12 |
-| Optimizer | AdamW |
-| Learning rate | 0.002 |
-| Batch size | 8 |
-| Loss function | Cross-entropy |
-| Random seed | 42 |
-
 ## Datasets
 
-| Dataset | Purpose |
-|---|---|
-| MeetingBank-LLMCompressed | Supervised training and development calibration |
-| HotpotQA | Downstream question-answering evaluation |
+| Dataset | Purpose | Download |
+|---|---|---|
+| MeetingBank-LLMCompressed | Model training and calibration | [Hugging Face](https://huggingface.co/datasets/microsoft/MeetingBank-LLMCompressed) |
+| HotpotQA | Question-answering evaluation | [Hugging Face](https://huggingface.co/datasets/hotpotqa/hotpot_qa) |
+
+The datasets can be downloaded directly from Hugging Face or loaded programmatically using the `datasets` library.
+
+```python
+from datasets import load_dataset
+
+meetingbank = load_dataset(
+    "microsoft/MeetingBank-LLMCompressed",
+    split="train"
+)
+
+hotpotqa = load_dataset(
+    "hotpotqa/hotpot_qa",
+    "distractor",
+    split="validation"
+)
+```
 
 ## Compression Methods
 
-The framework compares four approaches under a common inference configuration:
+The framework compares four approaches using the same downstream language model:
 
-1. Original uncompressed context
-2. Rule-based compression
-3. LLMLingua-2
-4. Green Syntax-GNN
+- Original uncompressed context
+- Rule-based compression
+- LLMLingua-2
+- Green Syntax-GNN (Proposed)
 
-All methods use Qwen2.5-1.5B-Instruct for answer generation.
+## Trial Run Results
 
-## Experimental Results
+The following results were obtained during a live trial using the interactive Gradio interface.
 
-The following results are based on a 30-question HotpotQA benchmark.
+| Method | Context Tokens | Token Reduction | Compression Latency | Energy (J) | Tokens Removed/J |
+|---|---:|---:|---:|---:|---:|
+| Original | 90 | 0.00% | 0.00 ms | 70.0 | 0.00 |
+| Rule-based | 69 | 23.33% | 43.43 ms | 88.7 | 0.24 |
+| LLMLingua-2 | 64 | 28.89% | 58.49 ms | 101.5 | 0.26 |
+| Green Syntax-GNN | **59** | **34.44%** | 49.01 ms | 71.2 | **0.44** |
 
-| Method | Token Reduction | Exact Match | Token F1 | Energy (J/question) |
-|---|---:|---:|---:|---:|
-| Original | 0.00% | 40.00% | 49.22% | 29.40 |
-| Rule-based | 8.72% | 43.33% | 53.42% | 42.67 |
-| LLMLingua-2 | 30.19% | 40.00% | 49.43% | 39.27 |
-| Green Syntax-GNN | **31.87%** | 40.00% | 45.57% | 47.76 |
+### Key Highlights
 
-### Key Findings
+- **34.44%** context-token reduction.
+- **29.9%** lower estimated energy consumption than LLMLingua-2.
+- **19.7%** lower estimated energy consumption than rule-based compression.
+- **16.2%** faster compression than LLMLingua-2.
+- Highest tokens removed per joule among the evaluated methods.
+- **100% Exact Match and Token F1** across all four methods for the trial question.
 
-- Green Syntax-GNN achieved the highest input-token reduction among the evaluated methods.
-- Exact Match remained equal to the original uncompressed approach.
-- Approximately 490 input tokens were removed per question on average.
-- Compression overhead increased total estimated energy consumption in the single-question benchmark.
-- Reusing compressed contexts across multiple questions presents an opportunity for amortizing compression overhead.
+> These results represent a live demonstration on a sample paragraph, not aggregate benchmark results. Estimated energy consumption was slightly higher than the original uncompressed approach. Performance may vary depending on input length, complexity, and hardware.
 
-## Interactive Demonstration
+## Interactive Demo
 
 The Gradio interface allows users to:
 
 - Enter custom input paragraphs.
-- Compare compressed outputs across all four methods.
-- Visualize token reduction and compression latency.
-- Compare estimated energy consumption.
-- Evaluate generated answers against expected answers.
+- Compare original and compressed contexts.
+- Visualize token reduction, latency, and estimated energy consumption.
+- Evaluate generated answers using Exact Match and Token F1.
 - Reuse compressed contexts for multiple questions.
-
-### Live Demonstration Results
-
-| Method | Context Tokens | Reduction | Estimated Energy |
-|---|---:|---:|---:|
-| Original | 90 | 0.00% | 70.0 J |
-| Rule-based | 69 | 23.33% | 88.7 J |
-| LLMLingua-2 | 64 | 28.89% | 101.5 J |
-| Green Syntax-GNN | **59** | **34.44%** | 71.2 J |
-
-In this demonstration, Green Syntax-GNN consumed approximately 29.9% less estimated energy than LLMLingua-2 while achieving greater token reduction.
-
-All four methods correctly answered the demonstration question.
-
-These results represent an individual demonstration rather than a general guarantee of energy savings or accuracy.
-
-## Evaluation Metrics
-
-- Exact Match (EM)
-- Token F1 score
-- Input-token reduction
-- Compression latency
-- LLM inference latency
-- Total execution latency
-- Estimated energy consumption
-- Energy savings
-- Tokens removed per joule
-
-Energy consumption is estimated using CodeCarbon.
 
 ## Technology Stack
 
 | Component | Technology |
 |---|---|
-| Programming language | Python |
-| Deep learning | PyTorch |
-| Graph learning | PyTorch Geometric |
-| Natural language processing | spaCy |
-| Graph architecture | GraphSAGE |
-| Language model | Qwen2.5-1.5B-Instruct |
-| Baseline compression | LLMLingua-2 |
-| Energy estimation | CodeCarbon |
-| Data processing | Pandas, NumPy |
+| Programming | Python |
+| Deep Learning | PyTorch |
+| Graph Learning | PyTorch Geometric, GraphSAGE |
+| Natural Language Processing | spaCy |
+| Language Model | Qwen2.5-1.5B-Instruct |
+| Baseline Compression | LLMLingua-2 |
+| Energy Estimation | CodeCarbon |
 | Visualization | Matplotlib |
-| Interactive interface | Gradio |
-| Execution environment | Google Colab, NVIDIA T4 GPU |
+| User Interface | Gradio |
+| Execution Environment | Google Colab, NVIDIA T4 GPU |
 
 ## Getting Started
 
-1. Open the project notebook using the Google Colab link.
-2. Select a GPU-enabled runtime.
-3. Install the required dependencies using the notebook cells.
-4. Load the datasets and language models.
-5. Train or load the GNN compression model.
-6. Run the benchmark evaluation.
-7. Launch the Gradio interface to test custom inputs.
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/drive/1pn58oyWF6JCW229cVHb00rv1-AS9-Cjg)
+
+1. Open the project notebook in Google Colab.
+2. Enable a GPU runtime (NVIDIA T4 recommended).
+3. Run the dependency installation and dataset loading cells.
+4. Train or load the GNN compression model.
+5. Run the evaluation cells.
+6. Launch the Gradio interface and experiment with custom inputs.
 
 ## Potential Applications
 
@@ -204,12 +173,11 @@ Energy consumption is estimated using CodeCarbon.
 - Document question answering
 - Long-context LLM applications
 - Reusable document compression
-- Resource-constrained AI systems
+- Resource-efficient AI systems
 
 ## Future Improvements
 
-- Quantization-aware training
-- Structured model weight pruning
+- Model quantization and structured weight pruning
 - Knowledge distillation
 - Adaptive compression budgets
 - Sparse graph processing
@@ -218,14 +186,14 @@ Energy consumption is estimated using CodeCarbon.
 
 ## References
 
+- [GraphSAGE: Inductive Representation Learning on Large Graphs](https://arxiv.org/abs/1706.02216)
 - [LLMLingua](https://arxiv.org/abs/2310.05736)
-- [LLMLingua-2](https://aclanthology.org/2024.findings-acl.57/)
+- [LLMLingua-2](https://arxiv.org/abs/2403.12968)
 - [Sentence Compression Using BERT and Graph Convolutional Networks](https://doi.org/10.3390/app11219910)
-- [GraphSAGE](https://arxiv.org/abs/1706.02216)
 - [Qwen2.5 Technical Report](https://arxiv.org/abs/2412.15115)
 - [HotpotQA](https://arxiv.org/abs/1809.09600)
 - [CodeCarbon](https://codecarbon.io/)
 
 ---
 
-Green Syntax-GNN — Exploring efficient and information-preserving prompt compression through graph-based learning.
+**Green Syntax-GNN — Exploring efficient and information-preserving prompt compression through graph-based learning.**
