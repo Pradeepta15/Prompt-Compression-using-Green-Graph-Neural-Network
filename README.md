@@ -83,22 +83,6 @@ flowchart TD
 | MeetingBank-LLMCompressed | Model training and calibration | [Hugging Face](https://huggingface.co/datasets/microsoft/MeetingBank-LLMCompressed) |
 | HotpotQA | Question-answering evaluation | [Hugging Face](https://huggingface.co/datasets/hotpotqa/hotpot_qa) |
 
-The datasets can be downloaded directly from Hugging Face or loaded programmatically using the `datasets` library.
-
-```python
-from datasets import load_dataset
-
-meetingbank = load_dataset(
-    "microsoft/MeetingBank-LLMCompressed",
-    split="train"
-)
-
-hotpotqa = load_dataset(
-    "hotpotqa/hotpot_qa",
-    "distractor",
-    split="validation"
-)
-```
 
 ## Compression Methods
 
